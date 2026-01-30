@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: laptop-internal-service
+  namespace: monitoring
+  labels:
+    k8s-app: node-exporter
+spec:
+  ports:
+  - name: metrics
+    port: 9100
+    protocol: TCP
+    targetPort: 9100
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: laptop-internal-service
+  namespace: monitoring
+subsets:
+- addresses:
+  - ip: 172.18.0.1     # <--- PASTE YOUR NEW GATEWAY IP HERE
+  ports:
+  - name: metrics
+    port: 9100
+    protocol: TCP
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: laptop-monitor
+  namespace: monitoring
+  labels:
+    release: my-stack   # Matches the helm release name
+spec:
+  selector:
+    matchLabels:
+      k8s-app: node-exporter
+  endpoints:
+  - port: metrics
+    interval: 15s
+    scrapeTimeout: 10s
